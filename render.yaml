@@ -36,7 +36,7 @@ services:
         sync: false
 
   # 2. React/Vite Frontend Static Site
-  - type: static
+  - type: web
     name: three-two-one-os-frontend
     env: static
     rootDir: frontend
@@ -45,4 +45,8 @@ services:
     envVars:
       - key: VITE_API_URL
         sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
 
