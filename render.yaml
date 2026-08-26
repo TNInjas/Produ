@@ -1,0 +1,48 @@
+# Render Blueprint Deployment Configuration for 3-2-1 OS
+services:
+  # 1. FastAPI Backend Web Service
+  - type: web
+    name: three-two-one-os-backend
+    env: python
+    rootDir: backend
+    region: singapore # Closest region to India for lowest latency
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: TZ
+        value: "Asia/Kolkata"
+      - key: APP_TIMEZONE
+        value: "Asia/Kolkata"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: "three_two_one_os"
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: NOTIFICATION_RECIPIENT
+        sync: false
+
+  # 2. React/Vite Frontend Static Site
+  - type: static
+    name: three-two-one-os-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: "npm install && npm run build"
+    staticPublishPath: "./dist"
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+
