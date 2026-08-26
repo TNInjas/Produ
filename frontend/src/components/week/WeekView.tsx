@@ -41,8 +41,8 @@ export const WeekView: React.FC<WeekViewProps> = ({
     return (
       <div className="flex flex-col items-center justify-center h-96 gap-3 text-secondary">
         <AlertCircle className="w-6 h-6 text-primary" />
-        <p className="text-xs font-semibold">Unable to connect to local backend.</p>
-        <p className="text-[11px] text-secondary">{error?.message || "Ensure FastAPI is running."}</p>
+        <p className="text-xs font-semibold">Unable to reach backend service.</p>
+        <p className="text-[11px] text-secondary">{error?.message || "Check API connection."}</p>
       </div>
     );
   }
