@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { QueryClient, QueryClientProvider, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Header } from "./components/Header";
 import { WeekView } from "./components/week/WeekView";
@@ -10,7 +10,7 @@ import { CancelTaskModal } from "./components/modals/CancelTaskModal";
 import { CreateHabitModal } from "./components/modals/CreateHabitModal";
 import { api } from "./lib/api";
 import type { CancellationReason, HabitCreatePayload, Task, TaskComplexity, TaskType, TaskTypeCreatePayload } from "./types";
-import { Check, AlertTriangle, X, RotateCw, AlertCircle } from "lucide-react";
+import { Check, AlertTriangle, X, RotateCw, AlertCircle, Loader2, Sparkles, Server } from "lucide-react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -387,10 +387,104 @@ function MainDashboard() {
   );
 }
 
+function BackendWarmupGuard({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<"checking" | "waking" | "ready">("checking");
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    let timer: any;
+    let pollInterval: any;
+    let isMounted = true;
+
+    // Track elapsed seconds
+    timer = setInterval(() => {
+      setElapsed((prev) => prev + 1);
+    }, 1000);
+
+    const pingBackend = async () => {
+      try {
+        const res = await api.checkHealth();
+        if (res && res.status === "healthy") {
+          if (isMounted) {
+            setStatus("ready");
+            clearInterval(timer);
+            clearInterval(pollInterval);
+          }
+        }
+      } catch {
+        if (isMounted) {
+          setStatus("waking");
+        }
+      }
+    };
+
+    // First ping immediately
+    pingBackend();
+
+    // Poll every 3.5 seconds while waking
+    pollInterval = setInterval(pingBackend, 3500);
+
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+      clearInterval(pollInterval);
+    };
+  }, []);
+
+  if (status === "ready") {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="fixed inset-0 bg-[#09090b] text-white flex flex-col items-center justify-center p-6 z-50">
+      <div className="max-w-md w-full bg-[#18181b] border border-white/10 rounded-2xl p-8 shadow-2xl flex flex-col items-center text-center">
+        <div className="relative mb-6">
+          <div className="w-16 h-16 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin flex items-center justify-center" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-xs font-mono font-bold text-emerald-400">{elapsed}s</span>
+          </div>
+        </div>
+
+        <h2 className="text-xl font-bold tracking-tight text-zinc-100 mb-2">
+          {status === "checking" ? "Connecting to 3-2-1 OS..." : "Waking Cloud Backend..."}
+        </h2>
+
+        <p className="text-xs text-zinc-400 leading-relaxed mb-6">
+          Free-tier cloud servers sleep when inactive. We are waking up your container and establishing a secure database connection.
+        </p>
+
+        {/* Progress bar simulation for typical 50-90s window */}
+        <div className="w-full bg-zinc-800 rounded-full h-1.5 mb-3 overflow-hidden">
+          <div
+            className="bg-emerald-500 h-full transition-all duration-1000 ease-out rounded-full"
+            style={{ width: `${Math.min(96, Math.max(10, (elapsed / 65) * 100))}%` }}
+          />
+        </div>
+
+        <div className="flex justify-between w-full text-[10px] text-zinc-500 font-mono">
+          <span>Cold Boot Window</span>
+          <span>50–90s typical</span>
+        </div>
+
+        {elapsed > 80 && (
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-6 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 rounded-lg transition"
+          >
+            Retry Connection
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <MainDashboard />
+      <BackendWarmupGuard>
+        <MainDashboard />
+      </BackendWarmupGuard>
     </QueryClientProvider>
   );
 }

@@ -18,8 +18,8 @@ def send_habit_email(habit_name: str, habit_kind: str, reminder_time: str) -> bo
     Returns True on success, False if disabled/skipped or failed.
     """
     if not settings.EMAIL_ENABLED or not settings.SMTP_USER or not settings.SMTP_PASSWORD:
-        logger.info(f"Email credentials not configured in .env. Skipping SMTP send for habit: '{habit_name}'")
-        return True # Considered handled if intentionally disabled
+        logger.warning(f"SMTP credentials not configured on server. Cannot send email reminder for habit: '{habit_name}'")
+        raise ValueError("SMTP credentials (SMTP_USER/SMTP_PASSWORD) not configured in Render Environment")
 
     recipient = settings.NOTIFICATION_RECIPIENT or settings.SMTP_USER
     msg = MIMEMultipart("alternative")
@@ -113,7 +113,7 @@ def check_and_dispatch_habits():
                     LEFT JOIN habit_send_log hsl ON h.id = hsl.habit_id AND hsl.sent_for_date = %s
                     WHERE h.active_from <= %s
                       AND (h.active_until IS NULL OR h.active_until >= %s)
-                      AND TIME_FORMAT(h.reminder_time, '%%H:%%i:00') = %s
+                      AND h.reminder_time <= %s
                       AND hsl.id IS NULL
                 """, (today, today, today, current_time_str))
                 due_habits = cursor.fetchall()

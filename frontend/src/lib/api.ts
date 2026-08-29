@@ -101,4 +101,10 @@ export const api = {
     const res = await apiClient.post<{ status: string; retried_count: number; message: string }>("/alerts/retry-habits");
     return res.data;
   },
+
+  // Health Check / Warmup Probe
+  checkHealth: async (): Promise<{ status: string; database: string }> => {
+    const res = await apiClient.get<{ status: string; database: string }>("/health", { timeout: 8000 });
+    return res.data;
+  },
 };
