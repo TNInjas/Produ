@@ -75,8 +75,9 @@ def health_check():
             cursor.fetchone()
         return {"status": "healthy", "database": "connected"}
     except Exception as e:
+        logger.error(f"Health check failed: {e}")
         from fastapi.responses import JSONResponse
         return JSONResponse(
             status_code=503,
-            content={"status": "unhealthy", "database": "disconnected", "error": str(e)}
+            content={"status": "unhealthy", "database": "disconnected", "error": "Database connection error"}
         )
